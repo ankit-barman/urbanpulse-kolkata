@@ -33,6 +33,10 @@ button.play{font:600 16px "Hind Siliguri",sans-serif;min-height:44px;padding:0 1
 button.play:hover{background:#ffffff1f}
 .opt{margin:10px 0 6px;line-height:1.3;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.opt input{width:20px;height:20px;accent-color:#ffb547;margin:0}
 .key{display:grid;gap:6px;font-size:15px}.key span{display:flex;align-items:center;gap:10px}.key i{width:22px;height:16px;flex:none;border:1px solid #ffffff90}
+.seg{display:flex;border:1.5px solid #fff;border-radius:4px;overflow:hidden}.seg label{flex:1;cursor:pointer}.seg input{position:absolute;opacity:0}.seg span{display:block;text-align:center;font-weight:600;padding:9px 8px;min-height:44px}.seg input:checked+span{background:#fff;color:#0f4a52}.seg input:focus-visible+span{outline:3px solid #f2a33a;outline-offset:-3px}
+#future{display:grid;gap:14px}.go{display:flex;flex-wrap:wrap;gap:8px}.go button{font:500 15px "Hind Siliguri",sans-serif;min-height:44px;padding:0 13px;border:0;border-radius:4px;background:#ffffff24;color:#fff;cursor:pointer}.go button:hover{background:#ffffff3d}
+.streets #map{background:#eef0ef}.leaflet-streets-pane{filter:grayscale(.85) brightness(1.08) contrast(.9)}
+.streets .leaflet-tooltip.pl{color:#10292d;text-shadow:0 0 3px #fff,0 0 5px #fff,0 0 8px #fff}.near .leaflet-tooltip.pl:not(.wet){display:none}
 .note{font-size:15px;color:#d3e4e4}[hidden]{display:none!important}
 .leaflet-container{font:15px/1.45 "Hind Siliguri",system-ui,sans-serif}
 .leaflet-tooltip.pl{background:none;border:0;box-shadow:none;color:#fff;font-weight:600;font-size:15px;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000;padding:0;white-space:nowrap}
@@ -44,7 +48,7 @@ button.play:hover{background:#ffffff1f}
 </style>
 <main>
 <div class="app">
-  <div class="mapbox"><div id="map" role="application" aria-label="Satellite map of Greater Kolkata"></div><div id="busy">Loading the satellite picture</div></div>
+  <div class="mapbox"><div id="map" role="application" aria-label="Satellite map of Greater Kolkata"></div><div id="busy">Loading the map</div></div>
   <div class="side">
     <header><h1>Where will Kolkata build next?</h1><p class="lead">Drag through the years to watch the city spread, then see where a model expects new building by 2029.</p></header>
     <div>
@@ -57,8 +61,11 @@ button.play:hover{background:#ffffff1f}
       <p class="note">Pictures are from March and April. The tint comes from a land-cover map that flickers a little from year to year, so small patches that come and go are noise.</p>
     </div>
     <div id="future">
-      <div class="key"><span><i style="background:#96003c"></i>Top 5% of squares</span><span><i style="background:#f0642d"></i>Top 10%</span><span><i style="background:#ffd166"></i>Top 20%</span></div>
-      <label class="opt"><input type="checkbox" id="spots">Show the exact spots behind the scores</label>
+      <div class="seg" role="radiogroup" aria-label="Background"><label><input type="radio" name="base" id="b-streets" value="streets" checked><span>Street map</span></label><label><input type="radio" name="base" id="b-photo" value="photo"><span>Satellite</span></label></div>
+      <div class="key"><span><i style="background:#b0004a"></i>Most likely to grow: top 5% of squares</span><span><i style="background:#f0642d"></i>Next most likely: top 10%</span><span id="k20" hidden><i style="background:#f5b301"></i>Top 20%</span></div>
+      <div><label class="opt"><input type="checkbox" id="more">Also show the top 20%</label>
+      <label class="opt"><input type="checkbox" id="spots">Show the exact spots behind the scores</label></div>
+      <div class="go" id="go" aria-label="Jump to a place"></div>
       <p class="note">Each square is 500 m wide. Tap one for its rank. A high rank means building is more likely than elsewhere, not that it will happen or is allowed.</p>
     </div>
   </div>
@@ -115,7 +122,7 @@ footer{font-size:15px}footer p{margin-top:8px;max-width:80ch}
 <footer class="band"><div class="in">
   <h3>Code, data and credits</h3>
   <p><a href="https://github.com/ankit-barman/urbanpulse-kolkata">Read the method and code on GitHub</a>. Made by Ankit Barman.</p>
-  <p>Contains modified Copernicus Sentinel data 2018–2026. Dynamic World by Google and World Resources Institute, CC BY 4.0. Roads © OpenStreetMap contributors, ODbL. Map drawn with Leaflet.</p>
+  <p>Contains modified Copernicus Sentinel data 2018–2026. Dynamic World by Google and World Resources Institute, CC BY 4.0. Roads and street map © OpenStreetMap contributors, ODbL. Map drawn with Leaflet.</p>
 </div></footer>
 
 <script src="leaflet.js"></script>
@@ -129,16 +136,22 @@ const box = L.latLngBounds([south, west], [north, east]);
 const rows = [['Picking at random',10],['LightGBM model',34],['“Grew recently” rule',35],['U-Net',49]];
 $('bars').insertAdjacentHTML('beforeend', rows.map(([n,v]) => `<div class="${v===49?'win':''}"><span>${n}</span><b>${v}%</b><u style="width:${v/49*100}%"></u></div>`).join(''));
 
-const map = L.map('map', {zoomSnap:.25, minZoom:9, maxZoom:16, maxBounds:box.pad(.35), maxBoundsViscosity:.8, preferCanvas:true, scrollWheelZoom:true});
-map.attributionControl.setPrefix(false).addAttribution('Copernicus Sentinel · Dynamic World · © OpenStreetMap contributors');
+const map = L.map('map', {zoomSnap:.25, minZoom:9, maxZoom:17, maxBounds:box.pad(.35), maxBoundsViscosity:.8, preferCanvas:true, scrollWheelZoom:true});
+map.attributionControl.setPrefix(false).addAttribution('Forecast: UrbanPulse');
 L.control.scale({imperial:false}).addTo(map);
-map.fitBounds([[22.46,88.25],[22.77,88.56]]);
+const home = [[22.46,88.25],[22.77,88.56]];
+map.fitBounds(home);
 
-for (const [z, i] of [['photo',200],['tint',300],['spots',350]]) map.createPane(z).style.zIndex = i;
-const photo = L.imageOverlay('data/photo_2026.webp', box, {pane:'photo', alt:'Satellite picture'}).addTo(map);
+for (const [z, i] of [['streets',190],['photo',200],['tint',300],['spots',350]]) map.createPane(z).style.zIndex = i;
+const streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {pane:'streets', maxZoom:18, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+const photo = L.imageOverlay('data/photo_2026.webp', box, {pane:'photo', alt:'Satellite picture', attribution:'Copernicus Sentinel'});
 const tint = L.imageOverlay('data/built_2026.png', box, {pane:'tint', opacity:.85});
 const spots = L.imageOverlay('data/forecast_2029.png', box, {pane:'spots'});
-let squares = null;
+let squares = null, shown20 = null;
+const colour = p => p < 5 ? '#b0004a' : p < 10 ? '#f0642d' : '#f5b301';
+// Solid from far away; outlined and see-through up close, so the streets show underneath
+const look = f => { const z = map.getZoom(), c = colour(f.properties.p);
+  return z < 12 ? {color:c, weight:.5, fillColor:c, fillOpacity:.82} : z < 13.5 ? {color:c, weight:1.5, fillColor:c, fillOpacity:.5} : {color:c, weight:3, fillColor:c, fillOpacity:.16}; };
 
 for (const [n, la, lo] of [['Kolkata',22.565,88.355],['Howrah',22.595,88.31],['Salt Lake',22.587,88.412],['New Town',22.603,88.468],['Barasat',22.722,88.482],['Airport',22.652,88.447],['Baruipur',22.365,88.432],['Dankuni',22.678,88.29],['Bantala',22.488,88.515]])
   L.tooltip({permanent:true, direction:'center', className:'pl', interactive:false}).setLatLng([la, lo]).setContent(n).addTo(map);
@@ -146,27 +159,44 @@ L.tooltip({permanent:true, direction:'center', className:'pl wet'}).setLatLng([2
 
 const show = (layer, on) => on ? layer.addTo(map) : layer.remove();
 const load = src => new Promise((ok, no) => { const im = new Image(); im.onload = ok; im.onerror = no; im.src = src; });
-let turn = 0;
+let turn = 0, all = [];
+function fill() {
+  const top = $('more').checked ? 20 : 10;
+  if (shown20 === top) return;
+  shown20 = top; squares.clearLayers(); squares.addData(all.filter(f => f.properties.p < top));
+}
 async function draw() {
-  const y = years[+$('slide').value], ahead = y === 2029, pic = ahead ? 2026 : y, mine = ++turn;
+  const y = years[+$('slide').value], ahead = y === 2029, onStreets = ahead && $('b-streets').checked, pic = ahead ? 2026 : y, mine = ++turn;
   $('year').textContent = y; $('kind').textContent = ahead ? 'forecast' : 'photo';
   $('slide').setAttribute('aria-valuetext', ahead ? '2029 forecast' : y);
-  $('past').hidden = ahead; $('future').hidden = !ahead;
-  if (squares) show(squares, ahead);
-  show(spots, ahead && $('spots').checked);
+  $('past').hidden = ahead; $('future').hidden = !ahead; $('k20').hidden = !$('more').checked;
+  document.body.classList.toggle('streets', onStreets);
+  if (squares) { if (ahead) fill(); show(squares, ahead); }
+  show(spots, ahead && $('spots').checked); show(streets, onStreets);
+  map.setMaxZoom(onStreets ? 17 : 14);
+  if (onStreets) { photo.remove(); tint.remove(); $('busy').hidden = !!squares; return; }
   const wait = setTimeout(() => { $('busy').textContent = 'Loading the satellite picture'; $('busy').hidden = false; }, 250);
   try {
-    await Promise.all([load(`data/photo_${pic}.webp`), load(`data/built_${pic}.png`)]);
+    await Promise.all([load(`data/photo_${pic}.webp`), ahead ? 0 : load(`data/built_${pic}.png`)]);
     if (mine !== turn) return;
-    photo.setUrl(`data/photo_${pic}.webp`); tint.setUrl(`data/built_${pic}.png`);
+    photo.setUrl(`data/photo_${pic}.webp`); show(photo, true);
+    if (!ahead) tint.setUrl(`data/built_${pic}.png`);
     show(tint, !ahead && $('tint').checked); $('busy').hidden = true;
-  } catch { if (mine === turn) { $('busy').textContent = 'That picture did not load. Try the slider again.'; $('busy').hidden = false; clearTimeout(wait); return; } }
+  } catch { if (mine === turn) { clearTimeout(wait); $('busy').textContent = 'That picture did not load. Try the slider again.'; $('busy').hidden = false; } }
   finally { clearTimeout(wait); }
 }
 let playing = false;
 const stop = () => { playing = false; $('play').textContent = 'Play'; };
 $('slide').oninput = () => { stop(); draw(); };
-$('tint').onchange = $('spots').onchange = draw;
+$('tint').onchange = $('spots').onchange = $('more').onchange = $('b-streets').onchange = $('b-photo').onchange = draw;
+map.on('zoomend', () => { document.body.classList.toggle('near', map.getZoom() >= 13); if (squares) squares.setStyle(look); });
+for (const [n, la, lo, z] of [['Whole map',22.6,88.4,0],['New Town',22.592,88.48,13.25],['Dankuni side',22.715,88.283,13],['Bantala',22.505,88.52,13.25]]) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+  b.onclick = () => { map.closePopup(); z ? map.flyTo([la, lo], z, {duration:.8}) : map.flyToBounds(home, {duration:.8}); };
+  $('go').append(b);
+}
+let missed = 0;
+streets.on('tileerror', () => { if (++missed === 6 && $('b-streets').checked) { $('b-photo').checked = true; draw(); } });
 $('play').onclick = async () => {
   if (playing) return stop();
   playing = true; $('play').textContent = 'Stop'; map.closePopup();
@@ -175,9 +205,9 @@ $('play').onclick = async () => {
 };
 
 fetch('data/squares.json').then(r => r.json()).then(g => {
-  g.features = g.features.filter(f => f.properties.p < 20);
-  squares = L.geoJSON(g, {
-    style: f => { const p = f.properties.p, c = p < 5 ? '#96003c' : p < 10 ? '#f0642d' : '#ffd166'; return {color:c, weight:1, fillColor:c, fillOpacity:p < 5 ? .72 : .55}; },
+  all = g.features.sort((a, b) => b.properties.p - a.properties.p);
+  squares = L.geoJSON(null, {
+    style: look,
     onEachFeature: (f, l) => { const p = Math.max(.1, +f.properties.p), o = +f.properties.o;
       l.bindPopup(`<b>Top ${p < 1 ? p.toFixed(1) : Math.ceil(p)}% of squares</b><br>${o}% of this square was still open land in spring 2026.`); }
   });
