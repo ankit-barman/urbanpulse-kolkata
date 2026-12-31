@@ -72,4 +72,4 @@ notebooks/   the full method, with outputs
 
 ## Credits
 
-Contains modified Copernicus Sentinel data 2018–2026. [Dynamic World](https://dynamicworld.app/) by Google and World Resources Institute, CC BY 4.0. Roads © OpenStreetMap contributors, ODbL. Map drawn with [Leaflet](https://leafletjs.com/). The project idea came from an UrbanPulse post by @byaasthaaa on Instagram.
+Contains modified Copernicus Sentinel data 2018–2026. [Dynamic World](https://dynamicworld.app/) by Google and World Resources Institute, CC BY 4.0. Roads © OpenStreetMap contributors, ODbL. Map drawn with [Leaflet](https://leafletjs.com/).
